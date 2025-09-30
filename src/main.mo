@@ -29,6 +29,9 @@ import SrvTypes "mo:mcp-motoko-sdk/server/Types";
 
 import IC "mo:ic";
 
+import ToolContext "tools/ToolContext";
+import dex_swap_submit "tools/dex_swap_submit";
+
 shared ({ caller = deployer }) persistent actor class McpServer(
   args : ?{
     owner : ?Principal;
@@ -45,10 +48,7 @@ shared ({ caller = deployer }) persistent actor class McpServer(
 
   // Resource contents stored in memory for simplicity.
   // In a real application these would probably be uploaded or user generated.
-  var resourceContents = [
-    ("file:///main.py", "print('Hello from main.py!')"),
-    ("file:///README.md", "# MCP Motoko Server"),
-  ];
+  var resourceContents = [];
 
   // The application context that holds our state.
   var appContext : McpTypes.AppContext = State.init(resourceContents);
@@ -95,16 +95,14 @@ shared ({ caller = deployer }) persistent actor class McpServer(
   // This helps the Prometheus Protocol DAO understand ecosystem growth.
   // =================================================================================
 
-  transient let beaconContext : ?Beacon.BeaconContext = null;
+  // transient let beaconContext : ?Beacon.BeaconContext = null;
 
   // --- UNCOMMENT THIS BLOCK TO ENABLE THE BEACON ---
-  /*
   let beaconCanisterId = Principal.fromText("m63pw-fqaaa-aaaai-q33pa-cai");
   transient let beaconContext : ?Beacon.BeaconContext = ?Beacon.init(
-      beaconCanisterId, // Public beacon canister ID
-      ?(15 * 60), // Send a beacon every 15 minutes
+    beaconCanisterId, // Public beacon canister ID
+    ?(15 * 60), // Send a beacon every 15 minutes
   );
-  */
   // --- END OF BEACON BLOCK ---
 
   // --- Timers ---
@@ -123,66 +121,13 @@ shared ({ caller = deployer }) persistent actor class McpServer(
   };
 
   // --- 1. DEFINE YOUR RESOURCES & TOOLS ---
-  transient let resources : [McpTypes.Resource] = [
-    {
-      uri = "file:///main.py";
-      name = "main.py";
-      title = ?"Main Python Script";
-      description = ?"Contains the main logic of the application.";
-      mimeType = ?"text/x-python";
-    },
-    {
-      uri = "file:///README.md";
-      name = "README.md";
-      title = ?"Project Documentation";
-      description = null;
-      mimeType = ?"text/markdown";
-    },
-  ];
+  transient let resources : [McpTypes.Resource] = [];
 
-  transient let tools : [McpTypes.Tool] = [{
-    name = "get_weather";
-    title = ?"Weather Provider";
-    description = ?"Get current weather information for a location";
-    inputSchema = Json.obj([
-      ("type", Json.str("object")),
-      ("properties", Json.obj([("location", Json.obj([("type", Json.str("string")), ("description", Json.str("City name or zip code"))]))])),
-      ("required", Json.arr([Json.str("location")])),
-    ]);
-    outputSchema = ?Json.obj([
-      ("type", Json.str("object")),
-      ("properties", Json.obj([("report", Json.obj([("type", Json.str("string")), ("description", Json.str("The textual weather report."))]))])),
-      ("required", Json.arr([Json.str("report")])),
-    ]);
+  transient let tools : [McpTypes.Tool] = [dex_swap_submit.config()];
 
-    payment = null; // No payment required, this tool is free to use.
-    // To require payment, set the `payment` field like this:
-    // payment = ?{
-    //   ledger = Principal.fromText("vizcg-th777-77774-qaaea-cai"); // ICRC2 Ledger canister ID
-    //   amount = 10_000; // Amount in e8s (1 ICP)
-    // };
-  }];
-
-  // --- 2. DEFINE YOUR TOOL LOGIC ---
-  // The `auth` parameter will be `null` if auth is disabled or if the user is anonymous.
-  // It will contain user info if auth is enabled and the user provides a valid token.
-  func getWeatherTool(args : McpTypes.JsonValue, auth : ?AuthTypes.AuthInfo, cb : (Result.Result<McpTypes.CallToolResult, McpTypes.HandlerError>) -> ()) : async () {
-    let location = switch (Result.toOption(Json.getAsText(args, "location"))) {
-      case (?loc) { loc };
-      case (null) {
-        return cb(#ok({ content = [#text({ text = "Missing 'location' arg." })]; isError = true; structuredContent = null }));
-      };
-    };
-
-    // The human-readable report.
-    let report = "The weather in " # location # " is sunny.";
-
-    // Build the structured JSON payload that matches our outputSchema.
-    let structuredPayload = Json.obj([("report", Json.str(report))]);
-    let stringified = Json.stringify(structuredPayload, null);
-
-    // Return the full, compliant result.
-    cb(#ok({ content = [#text({ text = stringified })]; isError = false; structuredContent = ?structuredPayload }));
+  transient let toolContext : ToolContext.ToolContext = {
+    canisterPrincipal = Principal.fromActor(self);
+    owner = owner;
   };
 
   // --- 3. CONFIGURE THE SDK ---
@@ -191,17 +136,15 @@ shared ({ caller = deployer }) persistent actor class McpServer(
     allowanceUrl = null; // No allowance URL needed for free tools.
     // allowanceUrl = ?allowanceUrl; // Uncomment this line if using paid tools.
     serverInfo = {
-      name = "full-onchain-mcp-server";
-      title = "Full On-chain MCP Server";
+      name = "io.github.jneums.arcswap";
+      title = "ArcSwap DEX";
       version = "0.1.0";
     };
     resources = resources;
-    resourceReader = func(uri) {
-      Map.get(appContext.resourceContents, Map.thash, uri);
-    };
+    resourceReader = func(uri) {};
     tools = tools;
     toolImplementations = [
-      ("get_weather", getWeatherTool),
+      ('dex_swap_submit', dex_swap_submit.handle(toolContext)),
     ];
     beacon = beaconContext;
   };
