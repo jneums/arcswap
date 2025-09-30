@@ -128,6 +128,7 @@ shared ({ caller = deployer }) persistent actor class McpServer(
   transient let toolContext : ToolContext.ToolContext = {
     canisterPrincipal = Principal.fromActor(self);
     owner = owner;
+    dexCanisterId = Principal.fromText("2ipq2-uqaaa-aaaar-qailq-cai");
   };
 
   // --- 3. CONFIGURE THE SDK ---
@@ -141,10 +142,10 @@ shared ({ caller = deployer }) persistent actor class McpServer(
       version = "0.1.0";
     };
     resources = resources;
-    resourceReader = func(uri) {};
+    resourceReader = func(uri) { null };
     tools = tools;
     toolImplementations = [
-      ('dex_swap_submit', dex_swap_submit.handle(toolContext)),
+      ("dex_swap_submit", dex_swap_submit.handle(toolContext)),
     ];
     beacon = beaconContext;
   };

@@ -7,9 +7,12 @@ module ToolContext {
   /// Context shared between tools and the main canister
   public type ToolContext = {
     /// The principal of the canister
-    canisterPrincipal : Principal.Principal;
-    /// The owner of the canister 
-    owner : Principal.Principal;
+    canisterPrincipal : Principal;
+    /// The owner of the canister
+    owner : Principal;
+    /// DEX canister ID (if applicable)
+    dexCanisterId : Principal;
+
     /// Add more shared state here as needed
   };
 
@@ -21,25 +24,21 @@ module ToolContext {
   public func checkOwnerAuth(context : ToolContext, auth : ?AuthTypes.AuthInfo) : AuthResult {
     switch (auth) {
       case (null) {
-        #err("Authentication required: No authentication information provided")
+        #err("Authentication required: No authentication information provided");
       };
       case (?authInfo) {
         // Check if the authenticated principal matches the owner
         if (Principal.equal(authInfo.principal, context.owner)) {
-          #ok(())
+          #ok(());
         } else {
-          #err("Unauthorized: Only the canister owner can perform this action")
-        }
+          #err("Unauthorized: Only the canister owner can perform this action");
+        };
       };
-    }
+    };
   };
 
   /// Helper function to create an unauthorized error response
   public func makeUnauthorizedError(message : Text, cb : (Result.Result<McpTypes.CallToolResult, McpTypes.HandlerError>) -> ()) {
-    cb(#ok({ 
-      content = [#text({ text = "Error: " # message })]; 
-      isError = true; 
-      structuredContent = null 
-    }));
+    cb(#ok({ content = [#text({ text = "Error: " # message })]; isError = true; structuredContent = null }));
   };
-}
+};
