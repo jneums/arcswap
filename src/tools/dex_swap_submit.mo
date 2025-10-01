@@ -52,12 +52,16 @@ module {
         cb(#ok({ content = [#text({ text = Json.stringify(structured, null) })]; isError = false; structuredContent = ?structured }));
       };
 
-      let wallet_owner = switch (_auth) {
-        case (null) {
-          makeError("Authentication required: No authentication information provided");
-          return;
-        };
+      // Check authorization first
+      // STEP 0: Get Principals and Authorize
+      let userWalletPrincipal = switch (_auth) {
         case (?authInfo) authInfo.principal;
+        case null { return makeError("Authentication required.") };
+      };
+      let thisCanisterPrincipal = context.canisterPrincipal;
+
+      if (userWalletPrincipal != context.owner) {
+        return makeError("Unauthorized: The caller is not the owner of this ArcSwap canister.");
       };
 
       // Parse inputs
@@ -97,89 +101,90 @@ module {
       let dex = actor (Principal.toText(dex_canister_id)) : KongSwap.Self;
       let ledger = actor (Principal.toText(ledger_canister_id)) : ICRC2.Service;
 
-      // 1) Quote to get pay_address (and sanity info)
-      let quoteRes = await dex.swap_amounts(pay_token, pay_amount, receive_token);
-      let quote = switch (quoteRes) {
-        case (#Ok q) q;
-        case (#Err e) { return makeError("Quote error: " # e) };
-      };
-      let pay_address_text = quote.pay_address;
+      try {
+        // STEP 1: PULL funds from the user's wallet INTO this canister
+        let fee = await ledger.icrc1_fee();
+        let allowanceReply = await ledger.icrc2_allowance({
+          account = { owner = userWalletPrincipal; subaccount = null };
+          spender = { owner = thisCanisterPrincipal; subaccount = null };
+        });
 
-      // 2) Fee and allowance checks
-      let fee = await ledger.icrc1_fee();
-
-      let allowanceReply = await ledger.icrc2_allowance({
-        account = { owner = wallet_owner; subaccount = null };
-        spender = {
-          owner = context.canisterPrincipal;
-          subaccount = null;
+        if (allowanceReply.allowance < (pay_amount + fee)) {
+          return makeError("Insufficient allowance on user wallet for this canister.");
         };
-      });
 
-      if (allowanceReply.allowance < (pay_amount + fee)) {
-        return makeError("Insufficient allowance for pay_amount + fee");
-      };
-
-      // 3) Pull funds via transfer_from to the DEX pay address
-      // Assumes pay_address_text is a principal text. If not, add an account-id -> Account converter here.
-      let pay_to_principal = Principal.fromText(pay_address_text);
-
-      let tfArgs : ICRC2.TransferFromArgs = {
-        spender_subaccount = null;
-        from = { owner = wallet_owner; subaccount = null };
-        to = { owner = pay_to_principal; subaccount = null };
-        amount = pay_amount;
-        fee = ?fee;
-        memo = null;
-        created_at_time = ?Nat64.fromNat(Int.abs(Time.now()));
-      };
-
-      let tfRes = await ledger.icrc2_transfer_from(tfArgs);
-      let block_index = switch (tfRes) {
-        case (#Ok idx) idx;
-        case (#Err err) {
-          let msg = "transfer_from failed: " # debug_show (err);
-          Debug.print(msg);
-          return makeError(msg);
+        let pullArgs : ICRC2.TransferFromArgs = {
+          spender_subaccount = null;
+          from = { owner = userWalletPrincipal; subaccount = null };
+          to = { owner = thisCanisterPrincipal; subaccount = null }; // To myself
+          amount = pay_amount;
+          fee = ?fee;
+          memo = null;
+          created_at_time = ?Nat64.fromNat(Int.abs(Time.now()));
         };
-      };
 
-      let slippage_f : Float = Float.fromInt(Int.abs(max_slippage_bps)) / 10000.0;
-
-      let swapArgs : KongSwap.SwapArgs = {
-        pay_token = pay_token;
-        receive_token = receive_token;
-        pay_amount = pay_amount;
-        max_slippage = ?slippage_f;
-        receive_amount = null;
-        receive_address = ?Principal.toText(wallet_owner); // Default to wallet owner if not provided
-        referred_by = null;
-        pay_tx_id = ?#BlockIndex(block_index);
-      };
-
-      let swapRes = await dex.swap(swapArgs);
-      switch (swapRes) {
-        case (#Ok reply) {
-          // Build claim_ids array
-          let claim_ids_json : [Json.Json] = Array.tabulate<Json.Json>(
-            reply.claim_ids.size(),
-            func(i : Nat) {
-              Json.str(Nat.toText(Nat64.toNat(reply.claim_ids[i])));
-            },
-          );
-          let out = Json.obj([
-            ("request_id", Json.str(Nat.toText(Nat64.toNat(reply.request_id)))),
-            ("status", Json.str(reply.status)),
-            ("pay_address", Json.str(pay_address_text)),
-            ("block_index", Json.str(Nat.toText(block_index))),
-            ("receive_symbol", Json.str(reply.receive_symbol)),
-            ("claim_ids", Json.arr(claim_ids_json)),
-          ]);
-          ok(out);
+        switch (await ledger.icrc2_transfer_from(pullArgs)) {
+          case (#Ok(_)) {}; // Success
+          case (#Err(err)) {
+            return makeError("Failed to pull funds from user wallet: " # debug_show (err));
+          };
         };
-        case (#Err e) {
-          return makeError("swap() failed: " # e);
+
+        // --- START OF NEW LOGIC ---
+
+        // STEP 2: APPROVE the DEX canister to spend the funds we just pulled
+        let approveArgs : ICRC2.ApproveArgs = {
+          from_subaccount = null;
+          spender = { owner = dex_canister_id; subaccount = null };
+          amount = pay_amount;
+          expected_allowance = null;
+          expires_at = null;
+          fee = ?fee;
+          memo = null;
+          created_at_time = ?Nat64.fromNat(Int.abs(Time.now()));
         };
+
+        switch (await ledger.icrc2_approve(approveArgs)) {
+          case (#Ok(_)) {}; // Success
+          case (#Err(err)) {
+            return makeError("Failed to approve DEX as spender: " # debug_show (err));
+          };
+        };
+
+        // STEP 3: EXECUTE the swap using the approval flow (pay_tx_id = null)
+        let slippage_f : Float = Float.fromInt(Int.abs(max_slippage_bps)) / 10000.0;
+        let swapArgs : KongSwap.SwapArgs = {
+          pay_token = pay_token;
+          receive_token = receive_token;
+          pay_amount = pay_amount;
+          max_slippage = ?slippage_f;
+          receive_amount = null;
+          receive_address = ?Principal.toText(thisCanisterPrincipal); // Proceeds come here
+          referred_by = null;
+          pay_tx_id = null; // CRITICAL: Use the approval flow
+        };
+
+        let swapRes = await dex.swap(swapArgs);
+        let reply = switch (swapRes) {
+          case (#Ok r) r;
+          case (#Err e) { return makeError("swap() failed: " # e) };
+        };
+
+        // --- END OF NEW LOGIC ---
+
+        // Success!
+        let out = Json.obj([
+          ("request_id", Json.str(Nat.toText(Nat64.toNat(reply.request_id)))),
+          ("status", Json.str(reply.status)),
+          ("received_amount", Json.str(Nat.toText(reply.receive_amount))),
+          ("receive_symbol", Json.str(reply.receive_symbol)),
+        ]);
+        ok(out);
+
+      } catch (e) {
+        // If any step failed, funds are either in the user's wallet or safely
+        // inside this provisioned canister, ready to be withdrawn.
+        makeError("Swap failed: " # Error.message(e));
       };
     };
   };

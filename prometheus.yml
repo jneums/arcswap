@@ -8,7 +8,7 @@ submission:
   description: A custodyless DEX execution agent for AI, enabling safe, allowance-based token swaps on the Internet Computer.
   publisher: Atlas Labs
   category: Finance
-  deployment_type: global
+  deployment_type: provisioned
   repo_url: https://github.com/jneums/arcswap
   mcp_path: /mcp
   why_this_app: AI agents can decide *what* to trade, but need a secure and reliable way to *execute* those trades on-chain. ArcSwap acts as the secure "hands" for an AI's financial brain. It's not a decision-making agent; it's a powerful execution agent that takes a high-level swap command and orchestrates the entire multi-step workflow—quoting, verifying allowances, pulling funds, and submitting the trade—without ever taking custody of assets. This allows developers to build sophisticated trading strategies on top of a simple, safe, and robust foundation.
@@ -31,5 +31,5 @@ submission:
     banner_url: https://github.com/jneums/arcswap/releases/download/v1.0.0-assets/banner-arcswap.webp
     gallery_images:
       - https://github.com/jneums/arcswap/releases/download/v1.0.0-assets/banner-arcswap.webp
-  git_commit: 54f46f0b8b2387086b7e97abb7670c9d2d55ca3c
+  git_commit: 7cadd3870b480b2dac7e5b624cdd552cf6dafc92
   wasm_path: .dfx/local/canisters/my_mcp_server/my_mcp_server.wasm
