@@ -109,16 +109,19 @@ module {
           spender = { owner = thisCanisterPrincipal; subaccount = null };
         });
 
-        if (allowanceReply.allowance < (pay_amount + fee)) {
-          return makeError("Insufficient allowance on user wallet for this canister.");
+        // We need to pull enough to cover the pay_amount + 2 fees (one to approve dex, one for dex transfer)
+        let totalAmountToPull = pay_amount + fee + fee;
+
+        if (allowanceReply.allowance < totalAmountToPull) {
+          return makeError("Insufficient allowance on user wallet. Required: " # Nat.toText(totalAmountToPull));
         };
 
         let pullArgs : ICRC2.TransferFromArgs = {
           spender_subaccount = null;
           from = { owner = userWalletPrincipal; subaccount = null };
           to = { owner = thisCanisterPrincipal; subaccount = null }; // To myself
-          amount = pay_amount;
-          fee = ?fee;
+          amount = totalAmountToPull; // Pull enough to cover everything
+          fee = ?fee; // This is Fee #1, paid by the user's wallet
           memo = null;
           created_at_time = ?Nat64.fromNat(Int.abs(Time.now()));
         };
@@ -136,7 +139,7 @@ module {
         let approveArgs : ICRC2.ApproveArgs = {
           from_subaccount = null;
           spender = { owner = dex_canister_id; subaccount = null };
-          amount = pay_amount;
+          amount = pay_amount + fee; // Approve enough to cover the swap + fee
           expected_allowance = null;
           expires_at = null;
           fee = ?fee;
@@ -159,7 +162,7 @@ module {
           pay_amount = pay_amount;
           max_slippage = ?slippage_f;
           receive_amount = null;
-          receive_address = ?Principal.toText(thisCanisterPrincipal); // Proceeds come here
+          receive_address = ?Principal.toText(userWalletPrincipal); // Send proceeds directly to the user
           referred_by = null;
           pay_tx_id = null; // CRITICAL: Use the approval flow
         };
