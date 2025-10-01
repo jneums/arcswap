@@ -1,0 +1,36 @@
+# Prometheus Application Manifest
+# This is the permanent, unique identifier for your application.
+namespace: io.github.jneums.arcswap
+
+# This section contains all data for a specific version. This entire package will be submitted for review and locked to the audit of this version.
+submission:
+  name: ArcSwap
+  description: A custodyless DEX execution agent for AI, enabling safe, allowance-based token swaps on the Internet Computer.
+  publisher: Atlas Labs
+  category: Finance
+  deployment_type: global
+  repo_url: https://github.com/jneums/arcswap
+  mcp_path: /mcp
+  why_this_app: AI agents can decide *what* to trade, but need a secure and reliable way to *execute* those trades on-chain. ArcSwap acts as the secure "hands" for an AI's financial brain. It's not a decision-making agent; it's a powerful execution agent that takes a high-level swap command and orchestrates the entire multi-step workflow—quoting, verifying allowances, pulling funds, and submitting the trade—without ever taking custody of assets. This allows developers to build sophisticated trading strategies on top of a simple, safe, and robust foundation.
+  key_features:
+    - Execution Agent: Orchestrates complex swaps from a single command.
+    - Custodyless: Spends funds via ICRC-2 allowance, never holds assets.
+    - High-Level Tools: Abstracts away low-level DEX and ledger interactions.
+    - Safe & Secure: Designed to work with wallets like Synapse Fund for a clear separation of concerns.
+    - Direct DEX Integration: Connects directly to on-chain liquidity like KongSwap.
+  tags:
+    - defi
+    - dex
+    - trading
+    - swap
+    - agent
+    - execution agent
+    - finance
+    - automation
+  visuals:
+    icon_url: https://example.com/arcswap_icon.png # <-- TODO: Update with your icon URL
+    banner_url: https://example.com/arcswap_banner.png # <-- TODO: Update with your banner URL
+    gallery_images:
+      - https://example.com/arcswap_banner.png # <-- TODO: Add more screenshots
+  git_commit: '' # <-- TODO: Fill in with your final git commit hash before publishing
+  wasm_path: ./path/to/your/arcswap.wasm # <-- TODO: Update with the correct path to your compiled WASM
