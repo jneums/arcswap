@@ -16,7 +16,6 @@ submission:
     - Execution Agent: Orchestrates complex swaps from a single command.
     - Custodyless: Spends funds via ICRC-2 allowance, never holds assets.
     - High-Level Tools: Abstracts away low-level DEX and ledger interactions.
-    - Safe & Secure: Designed to work with wallets like Synapse Fund for a clear separation of concerns.
     - Direct DEX Integration: Connects directly to on-chain liquidity like KongSwap.
   tags:
     - defi
@@ -32,5 +31,5 @@ submission:
     banner_url: https://github.com/jneums/arcswap/releases/download/v1.0.0-assets/banner-arcswap.webp
     gallery_images:
       - https://github.com/jneums/arcswap/releases/download/v1.0.0-assets/banner-arcswap.webp
-  git_commit: 5a3d9cf5d7691cbdb5b918f3810056b6be1532c3
+  git_commit: 1b68851e345c4649aefe625e68ca5092a45c02fe
   wasm_path: .dfx/local/canisters/my_mcp_server/my_mcp_server.wasm

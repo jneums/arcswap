@@ -140,7 +140,7 @@ shared ({ caller = deployer }) persistent actor class McpServer(
     serverInfo = {
       name = "io.github.jneums.arcswap";
       title = "ArcSwap DEX";
-      version = "0.1.1";
+      version = "0.1.2";
     };
     resources = resources;
     resourceReader = func(uri) { null };
