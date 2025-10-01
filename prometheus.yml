@@ -31,5 +31,5 @@ submission:
     banner_url: https://github.com/jneums/arcswap/releases/download/v1.0.0-assets/banner-arcswap.webp
     gallery_images:
       - https://github.com/jneums/arcswap/releases/download/v1.0.0-assets/banner-arcswap.webp
-  git_commit: 1b68851e345c4649aefe625e68ca5092a45c02fe
+  git_commit: e15f7537488d9e0519821aff6a534d706f6b0d75
   wasm_path: .dfx/local/canisters/my_mcp_server/my_mcp_server.wasm

@@ -44,13 +44,6 @@ module {
   public func handle(context : ToolContext.ToolContext) : (_args : McpTypes.JsonValue, _auth : ?AuthTypes.AuthInfo, cb : (Result.Result<McpTypes.CallToolResult, McpTypes.HandlerError>) -> ()) -> async () {
 
     func(_args : McpTypes.JsonValue, _auth : ?AuthTypes.AuthInfo, cb : (Result.Result<McpTypes.CallToolResult, McpTypes.HandlerError>) -> ()) : async () {
-
-      // Authorization (this spends allowance, so require authenticated owner)
-      switch (ToolContext.checkOwnerAuth(context, _auth)) {
-        case (#err(msg)) { return ToolContext.makeUnauthorizedError(msg, cb) };
-        case (#ok(())) {};
-      };
-
       // Utility error/success
       func makeError(message : Text) {
         cb(#ok({ content = [#text({ text = message })]; isError = true; structuredContent = null }));
@@ -59,16 +52,20 @@ module {
         cb(#ok({ content = [#text({ text = Json.stringify(structured, null) })]; isError = false; structuredContent = ?structured }));
       };
 
+      let wallet_owner = switch (_auth) {
+        case (null) {
+          makeError("Authentication required: No authentication information provided");
+          return;
+        };
+        case (?authInfo) authInfo.principal;
+      };
+
       // Parse inputs
       let dex_canister_id = context.dexCanisterId;
 
       let ledger_canister_id = switch (Json.getAsText(_args, "ledger_canister_id")) {
         case (#ok t) { Principal.fromText(t) };
         case _ { return makeError("Missing 'ledger_canister_id'") };
-      };
-      let wallet_owner = switch (Json.getAsText(_args, "wallet_principal")) {
-        case (#ok t) { Principal.fromText(t) };
-        case _ { return makeError("Missing 'wallet_principal'") };
       };
       let pay_token = switch (Json.getAsText(_args, "pay_token")) {
         case (#ok t) t;
@@ -95,10 +92,6 @@ module {
           };
         };
         case _ return makeError("Missing 'max_slippage_bps'");
-      };
-      let receive_address_override : ?Text = switch (Json.getAsText(_args, "receive_address")) {
-        case (#ok t) ?t;
-        case _ null;
       };
 
       let dex = actor (Principal.toText(dex_canister_id)) : KongSwap.Self;
@@ -151,12 +144,6 @@ module {
         };
       };
 
-      // 4) Submit the swap (reference payment)
-      let receive_address_text : Text = switch (receive_address_override) {
-        case (?t) t;
-        case null Principal.toText(wallet_owner);
-      };
-
       let slippage_f : Float = Float.fromInt(Int.abs(max_slippage_bps)) / 10000.0;
 
       let swapArgs : KongSwap.SwapArgs = {
@@ -165,7 +152,7 @@ module {
         pay_amount = pay_amount;
         max_slippage = ?slippage_f;
         receive_amount = null;
-        receive_address = ?receive_address_text;
+        receive_address = ?Principal.toText(wallet_owner); // Default to wallet owner if not provided
         referred_by = null;
         pay_tx_id = ?#BlockIndex(block_index);
       };
