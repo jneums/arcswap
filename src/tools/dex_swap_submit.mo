@@ -31,8 +31,8 @@ module {
     payment = null;
     inputSchema = Json.obj([
       ("type", Json.str("object")),
-      ("properties", Json.obj([("ledger_canister_id", Json.obj([("type", Json.str("string")), ("description", Json.str("ICRC ledger principal for the pay token (e.g., USDC)."))])), ("wallet_principal", Json.obj([("type", Json.str("string")), ("description", Json.str("Wallet owner principal. ArcSwap must be approved as spender on this ledger."))])), ("pay_token", Json.obj([("type", Json.str("string"))])), ("pay_amount", Json.obj([("type", Json.str("string")), ("description", Json.str("Amount in base units (as string nat)."))])), ("receive_token", Json.obj([("type", Json.str("string"))])), ("max_slippage_bps", Json.obj([("type", Json.str("string")), ("description", Json.str("Max slippage in basis points (e.g., 50 = 0.50%)."))])), ("receive_address", Json.obj([("type", Json.str("string")), ("description", Json.str("Optional receive address text; defaults to wallet_principal text."))]))])),
-      ("required", Json.arr([Json.str("dex_canister_id"), Json.str("ledger_canister_id"), Json.str("wallet_principal"), Json.str("pay_token"), Json.str("pay_amount"), Json.str("receive_token"), Json.str("max_slippage_bps")])),
+      ("properties", Json.obj([("ledger_canister_id", Json.obj([("type", Json.str("string")), ("description", Json.str("ICRC ledger principal for the pay token (e.g., USDC)."))])), ("pay_token", Json.obj([("type", Json.str("string"))])), ("pay_amount", Json.obj([("type", Json.str("string")), ("description", Json.str("Amount in base units (as string nat)."))])), ("receive_token", Json.obj([("type", Json.str("string"))])), ("max_slippage_bps", Json.obj([("type", Json.str("string")), ("description", Json.str("Max slippage in basis points (e.g., 50 = 0.50%)."))]))])),
+      ("required", Json.arr([Json.str("ledger_canister_id"), Json.str("pay_token"), Json.str("pay_amount"), Json.str("receive_token"), Json.str("max_slippage_bps")])),
     ]);
     outputSchema = ?Json.obj([
       ("type", Json.str("object")),
