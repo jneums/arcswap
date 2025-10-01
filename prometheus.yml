@@ -28,9 +28,9 @@ submission:
     - finance
     - automation
   visuals:
-    icon_url: https://example.com/arcswap_icon.png # <-- TODO: Update with your icon URL
-    banner_url: https://example.com/arcswap_banner.png # <-- TODO: Update with your banner URL
+    icon_url: https://github.com/jneums/arcswap/releases/download/v1.0.0-assets/icon-arcswap.webp 
+    banner_url: https://github.com/jneums/arcswap/releases/download/v1.0.0-assets/banner-arcswap.webp
     gallery_images:
-      - https://example.com/arcswap_banner.png # <-- TODO: Add more screenshots
-  git_commit: '' # <-- TODO: Fill in with your final git commit hash before publishing
-  wasm_path: ./path/to/your/arcswap.wasm # <-- TODO: Update with the correct path to your compiled WASM
+      - https://github.com/jneums/arcswap/releases/download/v1.0.0-assets/banner-arcswap.webp
+  git_commit: ''
+  wasm_path: .dfx/local/canisters/my_mcp_server/my_mcp_server.wasm
