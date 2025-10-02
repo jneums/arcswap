@@ -31,13 +31,13 @@ module {
     payment = null;
     inputSchema = Json.obj([
       ("type", Json.str("object")),
-      ("properties", Json.obj([("pay_token_canister_id", Json.obj([("type", Json.str("string")), ("description", Json.str("ICRC ledger canister principal for the pay token (e.g., 53nhb-haaaa-aaaar-qbn5q-cai).")), ("pattern", Json.str("^[a-z0-9-]{5,64}$"))])), ("receive_token_canister_id", Json.obj([("type", Json.str("string")), ("description", Json.str("ICRC ledger canister principal for the receive token (e.g., ryjl3-tyaaa-aaaaa-aaaba-cai for ICP).")), ("pattern", Json.str("^[a-z0-9-]{5,64}$"))])), ("pay_amount", Json.obj([("type", Json.str("string")), ("description", Json.str("Amount in base units (string nat).")), ("pattern", Json.str("^[0-9]+$"))])), ("max_slippage_bps", Json.obj([("type", Json.str("string")), ("description", Json.str("Max slippage in basis points (e.g., 50 = 0.50%).")), ("pattern", Json.str("^[0-9]+$"))]))])),
+      ("properties", Json.obj([("pay_token_canister_id", Json.obj([("type", Json.str("string")), ("description", Json.str("ICRC ledger canister principal for the pay token (e.g., 53nhb-haaaa-aaaar-qbn5q-cai).")), ("pattern", Json.str("^[a-z0-9-]{5,64}$"))])), ("receive_token_canister_id", Json.obj([("type", Json.str("string")), ("description", Json.str("ICRC ledger canister principal for the receive token (e.g., ryjl3-tyaaa-aaaaa-aaaba-cai for ICP).")), ("pattern", Json.str("^[a-z0-9-]{5,64}$"))])), ("pay_amount", Json.obj([("type", Json.str("string")), ("description", Json.str("Amount in base units (string nat).")), ("pattern", Json.str("^[0-9]+$"))])), ("max_slippage_bps", Json.obj([("type", Json.str("string")), ("description", Json.str("Max slippage in basis points (e.g., 2.0 = 2%).")), ("pattern", Json.str("^[0-9]+$"))]))])),
       ("required", Json.arr([Json.str("pay_token_canister_id"), Json.str("receive_token_canister_id"), Json.str("pay_amount"), Json.str("max_slippage_bps")])),
     ]);
     outputSchema = ?Json.obj([
       ("type", Json.str("object")),
-      ("properties", Json.obj([("request_id", Json.obj([("type", Json.str("string"))])), ("status", Json.obj([("type", Json.str("string"))])), ("pay_address", Json.obj([("type", Json.str("string"))])), ("block_index", Json.obj([("type", Json.str("string"))])), ("receive_symbol", Json.obj([("type", Json.str("string"))])), ("claim_ids", Json.obj([("type", Json.str("array")), ("items", Json.obj([("type", Json.str("string"))]))]))])),
-      ("required", Json.arr([Json.str("request_id"), Json.str("status"), Json.str("pay_address"), Json.str("block_index")])),
+      ("properties", Json.obj([("request_id", Json.obj([("type", Json.str("string")), ("description", Json.str("The unique ID for this swap request."))])), ("tx_id", Json.obj([("type", Json.str("string")), ("description", Json.str("The transaction ID on the DEX for this swap."))])), ("status", Json.obj([("type", Json.str("string")), ("description", Json.str("The current status of the swap (e.g., 'pending', 'completed')."))])), ("received_amount", Json.obj([("type", Json.str("string")), ("description", Json.str("The final amount of the received token in base units (string nat)."))])), ("receive_symbol", Json.obj([("type", Json.str("string")), ("description", Json.str("The symbol of the token received."))])), ("claim_ids", Json.obj([("type", Json.str("array")), ("items", Json.obj([("type", Json.str("string"))])), ("description", Json.str("A list of claim IDs, if any, required for settlement."))]))])),
+      ("required", Json.arr([Json.str("request_id"), Json.str("tx_id"), Json.str("status"), Json.str("received_amount"), Json.str("receive_symbol"), Json.str("claim_ids")])),
     ]);
   };
 
@@ -169,7 +169,7 @@ module {
         };
 
         // STEP 3: EXECUTE the swap using the approval flow (pay_tx_id = null)
-        let slippage_f : Float = Float.fromInt(Int.abs(max_slippage_bps)) / 10000.0;
+        let slippage_f : Float = Float.fromInt(Int.abs(max_slippage_bps));
         let swapArgs : KongSwap.SwapArgs = {
           pay_token = pay_token;
           receive_token = receive_token;
@@ -188,13 +188,21 @@ module {
         };
 
         // --- END OF NEW LOGIC ---
+        let claim_ids_json : [Json.Json] = Array.map<Nat64, Json.Json>(
+          reply.claim_ids,
+          func(id : Nat64) {
+            Json.str(Nat.toText(Nat64.toNat(id)));
+          },
+        );
 
         // Success!
         let out = Json.obj([
           ("request_id", Json.str(Nat.toText(Nat64.toNat(reply.request_id)))),
+          ("tx_id", Json.str(Nat.toText(Nat64.toNat(reply.tx_id)))),
           ("status", Json.str(reply.status)),
           ("received_amount", Json.str(Nat.toText(reply.receive_amount))),
           ("receive_symbol", Json.str(reply.receive_symbol)),
+          ("claim_ids", Json.arr(claim_ids_json)),
         ]);
         ok(out);
 
