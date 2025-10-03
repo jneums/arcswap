@@ -13,10 +13,10 @@ submission:
   mcp_path: /mcp
   why_this_app: AI agents can decide *what* to trade, but need a secure and reliable way to *execute* those trades on-chain. ArcSwap acts as the secure "hands" for an AI's financial brain. It's not a decision-making agent; it's a powerful execution agent that takes a high-level swap command and orchestrates the entire multi-step workflow—quoting, verifying allowances, pulling funds, and submitting the trade—without ever taking custody of assets. This allows developers to build sophisticated trading strategies on top of a simple, safe, and robust foundation.
   key_features:
-    - Execution Agent: Orchestrates complex swaps from a single command.
-    - Custodyless: Spends funds via ICRC-2 allowance, never holds assets.
-    - High-Level Tools: Abstracts away low-level DEX and ledger interactions.
-    - Direct DEX Integration: Connects directly to on-chain liquidity like KongSwap.
+    - "Execution Agent: Orchestrates complex swaps from a single command."
+    - "Custodyless: Spends funds via ICRC-2 allowance, never holds assets."
+    - "High-Level Tools: Abstracts away low-level DEX and ledger interactions."
+    - "Direct DEX Integration: Connects directly to on-chain liquidity like KongSwap."
   tags:
     - defi
     - dex
@@ -31,5 +31,5 @@ submission:
     banner_url: https://github.com/jneums/arcswap/releases/download/v1.0.0-assets/banner-arcswap.webp
     gallery_images:
       - https://github.com/jneums/arcswap/releases/download/v1.0.0-assets/banner-arcswap.webp
-  git_commit: 59c7138651b1eef6eed08f952a2c595a13d9afbb
+  git_commit: 105619b3755cb3eec90187ec5360bf7390446761
   wasm_path: .dfx/local/canisters/my_mcp_server/my_mcp_server.wasm
