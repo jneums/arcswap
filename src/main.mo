@@ -31,6 +31,8 @@ import IC "mo:ic";
 
 import ToolContext "tools/ToolContext";
 import dex_swap_submit "tools/dex_swap_submit";
+import dex_get_quote "tools/dex_get_quote";
+import dex_get_my_allowance "tools/dex_get_my_allowance";
 
 shared ({ caller = deployer }) persistent actor class McpServer(
   args : ?{
@@ -124,7 +126,11 @@ shared ({ caller = deployer }) persistent actor class McpServer(
   // --- 1. DEFINE YOUR RESOURCES & TOOLS ---
   transient let resources : [McpTypes.Resource] = [];
 
-  transient let tools : [McpTypes.Tool] = [dex_swap_submit.config()];
+  transient let tools : [McpTypes.Tool] = [
+    dex_get_quote.config(),
+    dex_get_my_allowance.config(),
+    dex_swap_submit.config(),
+  ];
 
   transient let toolContext : ToolContext.ToolContext = {
     canisterPrincipal = Principal.fromActor(self);
@@ -140,12 +146,14 @@ shared ({ caller = deployer }) persistent actor class McpServer(
     serverInfo = {
       name = "io.github.jneums.arcswap";
       title = "ArcSwap DEX";
-      version = "0.1.8";
+      version = "0.2.0";
     };
     resources = resources;
     resourceReader = func(uri) { null };
     tools = tools;
     toolImplementations = [
+      ("dex_get_quote", dex_get_quote.handle(toolContext)),
+      ("dex_get_my_allowance", dex_get_my_allowance.handle(toolContext)),
       ("dex_swap_submit", dex_swap_submit.handle(toolContext)),
     ];
     beacon = beaconContext;
