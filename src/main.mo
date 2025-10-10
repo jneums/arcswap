@@ -135,7 +135,7 @@ shared ({ caller = deployer }) persistent actor class McpServer(
   transient let toolContext : ToolContext.ToolContext = {
     canisterPrincipal = Principal.fromActor(self);
     owner = owner;
-    dexCanisterId = Principal.fromText("2ipq2-uqaaa-aaaar-qailq-cai");
+    dexCanisterId = Principal.fromText("c");
   };
 
   // --- 3. CONFIGURE THE SDK ---
@@ -146,7 +146,7 @@ shared ({ caller = deployer }) persistent actor class McpServer(
     serverInfo = {
       name = "io.github.jneums.arcswap";
       title = "ArcSwap DEX";
-      version = "0.2.0";
+      version = "0.2.1";
     };
     resources = resources;
     resourceReader = func(uri) { null };
