@@ -5,31 +5,35 @@ namespace: io.github.jneums.arcswap
 # This section contains all data for a specific version. This entire package will be submitted for review and locked to the audit of this version.
 submission:
   name: ArcSwap
-  description: A custodyless DEX execution agent for AI, enabling safe, allowance-based token swaps on the Internet Computer.
+  description: The secure "hands" for your AI trading brain. Execute DEX swaps safely using ICRC-2 allowances.
   publisher: Atlas Labs
   category: Finance
   deployment_type: provisioned
   repo_url: https://github.com/jneums/arcswap
   mcp_path: /mcp
-  why_this_app: AI agents can decide *what* to trade, but need a secure and reliable way to *execute* those trades on-chain. ArcSwap acts as the secure "hands" for an AI's financial brain. It's not a decision-making agent; it's a powerful execution agent that takes a high-level swap command and orchestrates the entire multi-step workflow—quoting, verifying allowances, pulling funds, and submitting the trade—without ever taking custody of assets. This allows developers to build sophisticated trading strategies on top of a simple, safe, and robust foundation.
+  
+  why_this_app: Your AI is the brain. ArcSwap is the hands. It's a simple, powerful tool that lets your agent execute trades on a DEX.
+
   key_features:
-    - "Execution Agent: Orchestrates complex swaps from a single command."
-    - "Custodyless: Spends funds via ICRC-2 allowance, never holds assets."
-    - "High-Level Tools: Abstracts away low-level DEX and ledger interactions."
-    - "Direct DEX Integration: Connects directly to on-chain liquidity like KongSwap."
+    - "Turns a single agent command into a full DEX trade."
+    - "Uses ICRC-2 allowances. Your funds are never at risk."
+    - "Hides the complexity of DEXs and ledgers."
+    - "Plugs directly into DEXs like KongSwap."
+
   tags:
     - defi
     - dex
     - trading
     - swap
     - agent
-    - execution agent
     - finance
     - automation
+
   visuals:
     icon_url: https://github.com/jneums/arcswap/releases/download/v1.0.0-assets/icon-arcswap.webp 
     banner_url: https://github.com/jneums/arcswap/releases/download/v1.0.0-assets/banner-arcswap.webp
     gallery_images:
       - https://github.com/jneums/arcswap/releases/download/v1.0.0-assets/banner-arcswap.webp
-  git_commit: 2581dae8b032ce8302ba615efa6f4ce7f4271b0a
+
+  git_commit: 2869c4b921cef4ed6c49f9bbbee972dc4ba965f0
   wasm_path: .dfx/local/canisters/my_mcp_server/my_mcp_server.wasm
